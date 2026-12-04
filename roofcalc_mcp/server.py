@@ -23,6 +23,11 @@ MAX_AREA = 1e6  # ft² or m² of a measured (report) roof
 MAX_PITCH = 48.0  # rise per 12 (76°): steeper than any shingle roof
 MAX_SECTIONS = 20
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+
+
+def _ro(title: str) -> ToolAnnotations:
+    """READ_ONLY with the tool's title: directories (Claude's) read annotations.title."""
+    return READ_ONLY.model_copy(update={"title": title})
 CODE_NOTE = ("Code notes follow the model International Residential Code (IRC); cities adopt and amend it, so check "
              "with your inspector.")
 Units = Literal["imperial", "metric"]
@@ -81,7 +86,7 @@ class PitchResult(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Convert a roof pitch (x/12, degrees, percent, multiplier)", annotations=READ_ONLY)
+@server.tool(title="Convert a roof pitch (x/12, degrees, percent, multiplier)", annotations=_ro("Convert a roof pitch (x/12, degrees, percent, multiplier)"))
 def convert_roof_pitch(
     rise_per_12: float | None = Field(None, ge=0, le=MAX_PITCH, allow_inf_nan=False,
                                       description="Pitch as rise in inches per 12 in of run: 6 for a 6/12 roof"),
@@ -229,7 +234,7 @@ AREA_METHOD = ("Sloped area = plan area (footprint plus the overhang on every si
                "short side × hip factor √(2·12² + rise²) ÷ 12. 1 square = 100 ft² of roof.")
 
 
-@server.tool(title="Roof area and squares from the footprint and pitch", annotations=READ_ONLY)
+@server.tool(title="Roof area and squares from the footprint and pitch", annotations=_ro("Roof area and squares from the footprint and pitch"))
 def measure_roof_area(
     sections: list[SectionIn] = Field(min_length=1, max_length=MAX_SECTIONS,
                                       description="Roof sections (main house, garage, porch…), each with its pitch"),
@@ -285,7 +290,7 @@ def _fmt(x: float) -> str:
     return f"{x:,.1f}" if abs(x) < 1000 else f"{x:,.0f}"
 
 
-@server.tool(title="Shingle bundles and roofing material list", annotations=READ_ONLY)
+@server.tool(title="Shingle bundles and roofing material list", annotations=_ro("Shingle bundles and roofing material list"))
 def estimate_shingle_materials(
     sections: list[SectionIn] = Field(min_length=1, max_length=MAX_SECTIONS,
                                       description="Roof sections, as in measure_roof_area"),
@@ -406,7 +411,7 @@ class IceBarrierResult(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Ice and water shield rows and rolls (IRC R905.1.2)", annotations=READ_ONLY)
+@server.tool(title="Ice and water shield rows and rolls (IRC R905.1.2)", annotations=_ro("Ice and water shield rows and rolls (IRC R905.1.2)"))
 def size_ice_barrier(
     pitch_rise_per_12: float | None = Field(None, ge=0, le=MAX_PITCH, allow_inf_nan=False,
                                             description="Pitch as rise per 12 (default 6)"),
@@ -461,7 +466,7 @@ class TearOff(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Roof tear-off debris weight and dumpsters", annotations=READ_ONLY)
+@server.tool(title="Roof tear-off debris weight and dumpsters", annotations=_ro("Roof tear-off debris weight and dumpsters"))
 def estimate_tear_off_debris(
     squares: float | None = Field(None, gt=0, le=10000, allow_inf_nan=False,
                                   description="Roof size in squares (100 ft² each)"),
